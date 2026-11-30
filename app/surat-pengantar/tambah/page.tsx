@@ -189,28 +189,8 @@ export default function TambahSuratPengantarPage() {
     setMenyimpan(true);
 
     try {
-      // Simpan data utama Surat Pengantar.
-      const { data: surat, error: errorSurat } = await supabase
-        .from("surat_pengantar")
-        .insert({
-          dari: form.dari.trim() || null,
-          tujuan: form.tujuan.trim() || null,
-          tanggal_pengiriman: form.tanggal_pengiriman,
-          petugas: form.petugas.trim() || null,
-        })
-        .select("id, nomor_surat")
-        .single();
-
-      if (errorSurat || !surat) {
-        setPesanError(
-          "Gagal menyimpan Surat Pengantar: " +
-            (errorSurat?.message || "Data tidak ditemukan.")
-        );
-        return;
-      }
-
+      // Siapkan seluruh rincian untuk RPC atomik.
       const detailKiriman = daftarKiriman.map((item) => ({
-        surat_pengantar_id: surat.id,
         stt: item.stt.trim(),
         penerima: item.penerima.trim(),
         pengirim: item.pengirim.trim(),
@@ -226,22 +206,38 @@ export default function TambahSuratPengantarPage() {
         keterangan: item.keterangan.trim() || null,
       }));
 
-      // Simpan rincian kiriman.
-      const { error: errorDetail } = await supabase
-        .from("surat_pengantar_detail")
-        .insert(detailKiriman);
+      // Simpan dokumen utama dan seluruh rincian
+      // melalui satu transaksi PostgreSQL.
+      const { data: hasil, error: errorSimpan } =
+        await supabase.rpc("create_surat_pengantar_atomic", {
+          p_dari: form.dari.trim(),
+          p_tujuan: form.tujuan.trim(),
+          p_tanggal: form.tanggal_pengiriman,
+          p_petugas: form.petugas.trim(),
+          p_details: detailKiriman,
+        });
 
-      if (errorDetail) {
+      if (errorSimpan || !hasil) {
         setPesanError(
-          "Surat Pengantar utama berhasil dibuat, tetapi rincian kiriman gagal disimpan: " +
-            errorDetail.message +
-            ". Jangan membuat ulang surat sebelum memeriksa data."
+          "Gagal menyimpan Surat Pengantar: " +
+            (errorSimpan?.message ||
+              "Tidak ada hasil penyimpanan.")
+        );
+        return;
+      }
+
+      const nomorSurat = hasil.nomor_surat;
+
+      if (!nomorSurat) {
+        setPesanError(
+          "Penyimpanan selesai, tetapi nomor surat tidak diterima. " +
+            "Periksa daftar Surat Pengantar sebelum mencoba kembali."
         );
         return;
       }
 
       alert(
-        `Surat Pengantar berhasil disimpan!\nNomor Surat: ${surat.nomor_surat}`
+        `Surat Pengantar berhasil disimpan!\nNomor Surat: ${nomorSurat}`
       );
 
       router.push("/surat-pengantar");

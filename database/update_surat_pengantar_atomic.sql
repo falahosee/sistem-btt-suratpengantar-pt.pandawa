@@ -34,6 +34,7 @@ DECLARE
     v_seen_stt text[] := ARRAY[]::text[];
 
     v_stt text;
+    v_kunci_stt text;
     v_penerima text;
     v_pengirim text;
     v_colli_text text;
@@ -151,14 +152,16 @@ BEGIN
               'STT, penerima, dan pengirim wajib diisi';
         END IF;
 
-        IF upper(v_stt) = ANY(v_seen_stt) THEN
+        v_kunci_stt := public.normalisasi_kunci_stt(v_stt);
+
+        IF v_kunci_stt = ANY(v_seen_stt) THEN
             RAISE EXCEPTION
               'STT % digunakan lebih dari satu kali',
               v_stt;
         END IF;
 
         v_seen_stt :=
-            array_append(v_seen_stt, upper(v_stt));
+            array_append(v_seen_stt, v_kunci_stt);
 
         IF v_colli_text !~ '^[0-9]+$'
            OR length(v_colli_text) > 10 THEN

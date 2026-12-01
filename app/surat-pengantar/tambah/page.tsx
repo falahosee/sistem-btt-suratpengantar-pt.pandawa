@@ -27,6 +27,20 @@ const kirimanAwal: Kiriman = {
   keterangan: "",
 };
 
+// Menghasilkan kunci pembanding STT.
+// STT asli tetap disimpan sesuai dokumen fisik.
+// Aturan diselaraskan dengan RPC PostgreSQL.
+function normalisasiKunciSTT(stt: string): string {
+  const nilai = stt.trim();
+
+  if (/^[0-9]+$/.test(nilai)) {
+    const tanpaNolDepan = nilai.replace(/^0+/, "");
+    return `N:${tanpaNolDepan || "0"}`;
+  }
+
+  return `A:${nilai.toUpperCase()}`;
+}
+
 export default function TambahSuratPengantarPage() {
   const router = useRouter();
 
@@ -111,20 +125,23 @@ export default function TambahSuratPengantarPage() {
     );
   }
 
-  // Memeriksa STT yang sama dalam satu Surat Pengantar.
+  // Memeriksa duplikasi STT berdasarkan kunci normalisasi.
+  // Contoh: 0001, 00001, dan 1 dianggap sama.
   function cariSTTDuplikat() {
     const sttTerdaftar = new Set<string>();
 
     for (const item of daftarKiriman) {
-      const stt = item.stt.trim().toUpperCase();
+      const sttAsli = item.stt.trim();
 
-      if (!stt) continue;
+      if (!sttAsli) continue;
 
-      if (sttTerdaftar.has(stt)) {
-        return item.stt.trim();
+      const kunciSTT = normalisasiKunciSTT(sttAsli);
+
+      if (sttTerdaftar.has(kunciSTT)) {
+        return sttAsli;
       }
 
-      sttTerdaftar.add(stt);
+      sttTerdaftar.add(kunciSTT);
     }
 
     return null;
@@ -157,7 +174,8 @@ export default function TambahSuratPengantarPage() {
       return;
     }
 
-    // VALIDASI 2: STT tidak boleh duplikat dalam surat yang sama.
+    // VALIDASI 2: STT tidak boleh duplikat.
+    // Pemeriksaan menggunakan kunci STT yang dinormalisasi.
     const sttDuplikat = cariSTTDuplikat();
 
     if (sttDuplikat) {
@@ -190,6 +208,7 @@ export default function TambahSuratPengantarPage() {
 
     try {
       // Siapkan seluruh rincian untuk RPC atomik.
+      // Nilai STT asli tetap dipertahankan.
       const detailKiriman = daftarKiriman.map((item) => ({
         stt: item.stt.trim(),
         penerima: item.penerima.trim(),

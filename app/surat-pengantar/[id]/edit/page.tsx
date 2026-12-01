@@ -27,6 +27,17 @@ type FormSurat = {
 const inputStyle =
   "mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
 
+function normalisasiKunciSTT(stt: string): string {
+  const nilai = stt.trim();
+
+  if (/^[0-9]+$/.test(nilai)) {
+    const tanpaNolDepan = nilai.replace(/^0+/, "");
+    return `N:${tanpaNolDepan || "0"}`;
+  }
+
+  return `A:${nilai.toUpperCase()}`;
+}
+
 export default function EditSuratPengantarPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -272,10 +283,10 @@ export default function EditSuratPengantarPage() {
         );
       }
 
-      const sttNormal =
-        item.stt.trim().toUpperCase();
 
-      if (sttTerdaftar.has(sttNormal)) {
+      const kunciSTT = normalisasiKunciSTT(item.stt);
+
+      if (sttTerdaftar.has(kunciSTT)) {
         return (
           `STT "${item.stt.trim()}" digunakan lebih ` +
           "dari satu kali. Setiap kiriman harus " +
@@ -283,7 +294,7 @@ export default function EditSuratPengantarPage() {
         );
       }
 
-      sttTerdaftar.add(sttNormal);
+      sttTerdaftar.add(kunciSTT);
 
       if (
         item.berat.trim() !== "" &&

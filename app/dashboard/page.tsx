@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -198,13 +198,13 @@ export default function DashboardPage() {
                 href="/btt/tambah"
                 className="inline-flex min-h-11 items-center rounded-lg bg-[#183B63] px-4 text-sm font-semibold text-white hover:bg-[#102f51] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183B63]"
               >
-                + Buat BTT
+                + Membuat BTT
               </Link>
               <Link
                 href="/surat-pengantar/tambah"
                 className="inline-flex min-h-11 items-center rounded-lg border border-[#183B63] bg-white px-4 text-sm font-semibold text-[#183B63] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183B63]"
               >
-                + Buat Surat Pengantar
+                + Membuat Surat Pengantar
               </Link>
             </div>
           </div>
